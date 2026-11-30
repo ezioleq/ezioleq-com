@@ -198,16 +198,30 @@ h6 {
 /* 720px layout minus its padding, plus space for the gutter and note
    in the right half of the viewport. Keep the text column centered. */
 @media (min-width: 90rem) {
-  .sidenote-group {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 19rem;
-    column-gap: 2rem;
-    align-items: start;
-    width: calc(100% + 21rem);
+  .blog-post:has(.post-content > .sidenote-group) {
+    display: flow-root;
+  }
+
+  /* Float the text too so the note can start beside it without
+     changing the order of the text and note in the document. */
+  .sidenote-target {
+    float: left;
+    width: 100%;
+  }
+
+  /* End the group at the text, leaving right floats free to extend
+     past it. Their shared formatting context keeps the notes apart. */
+  .sidenote-group::after {
+    content: "";
+    display: block;
+    clear: left;
   }
 
   .sidenote-notes {
-    margin-block-start: 0;
+    float: right;
+    clear: right;
+    width: 19rem;
+    margin: 0 -21rem 0.75rem 0;
   }
 }
 

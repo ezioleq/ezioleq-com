@@ -26,13 +26,13 @@ function remarkReadingTime() {
 // https://astro.build/config
 export default defineConfig({
   site: "https://ezioleq.com",
-  integrations: [mdx({ remarkPlugins: [remarkSidenotes] }), sitemap()],
+  integrations: [mdx(), sitemap()],
   image: {
     layout: "constrained",
     responsiveStyles: true,
   },
   markdown: {
-    remarkPlugins: [remarkReadingTime],
+    remarkPlugins: [remarkReadingTime, remarkSidenotes],
     rehypePlugins: [
       rehypeSlug,
       rehypeFigures,
