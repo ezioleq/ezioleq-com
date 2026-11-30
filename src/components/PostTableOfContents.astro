@@ -26,6 +26,76 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
   )
 }
 
+<script>
+  const content = document.querySelector(".post-content");
+  const sections: { link: HTMLAnchorElement; heading: HTMLElement }[] = [];
+
+  for (const link of content?.querySelectorAll<HTMLAnchorElement>(
+    ".post-toc-rail a",
+  ) ?? []) {
+    const heading = document.getElementById(
+      decodeURIComponent(link.hash.slice(1)),
+    );
+    if (heading) sections.push({ link, heading });
+  }
+
+  const first = sections[0];
+  if (content && first) {
+    const viewport = document.documentElement;
+    let active: HTMLAnchorElement | undefined;
+    let frame = 0;
+
+    function update() {
+      frame = 0;
+      const height = viewport.clientHeight;
+      const scrollRange = viewport.scrollHeight - height;
+      const remaining = Math.max(0, scrollRange - window.scrollY);
+      const offset = parseFloat(
+        getComputedStyle(first.heading).scrollMarginBlockStart,
+      );
+
+      let endZone = Math.min(height / 2, scrollRange);
+      let readingLine = offset;
+
+      let next: HTMLAnchorElement | undefined;
+      for (const { link, heading } of sections) {
+        const rect = heading.getBoundingClientRect();
+        if (!rect.height) continue;
+        // Keep the normal line for headings that can still reach it, so
+        // jumping to one doesn't immediately highlight a later heading.
+        if (rect.top <= offset + remaining + 1) {
+          endZone = Math.min(
+            endZone,
+            remaining + Math.max(0, offset - rect.top),
+          );
+        } else {
+          const endProgress =
+            endZone > 0
+              ? Math.max(0, 1 - remaining / endZone)
+              : Number(remaining === 0 && scrollRange > 0);
+          readingLine = offset + (height - offset) * endProgress;
+        }
+        if (rect.top > readingLine + 1) break;
+        next = link;
+      }
+
+      if (next === active) return;
+      active?.removeAttribute("aria-current");
+      next?.setAttribute("aria-current", "location");
+      active = next;
+    }
+
+    function scheduleUpdate() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    new ResizeObserver(scheduleUpdate).observe(content);
+    scheduleUpdate();
+  }
+</script>
+
 <style>
   nav {
     margin-block-end: 1.5rem;
@@ -54,6 +124,10 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
 
   a {
     color: inherit;
+  }
+
+  a[aria-current="location"] {
+    color: var(--link-color);
   }
 
   a:is(:hover, :focus-visible) {

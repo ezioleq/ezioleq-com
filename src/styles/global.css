@@ -264,6 +264,7 @@ h6 {
 .post-content h5,
 .post-content h6 {
   color: var(--text-color);
+  scroll-margin-block-start: 1rem;
 }
 
 .post-content h1,
