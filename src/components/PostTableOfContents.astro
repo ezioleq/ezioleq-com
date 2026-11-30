@@ -9,11 +9,12 @@ const { headings } = Astro.props;
 const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.depth), 6);
 ---
 
-{
-  headings.length > 0 && (
-    <div class="post-toc-rail">
+{headings.length > 0 && (
+  <div class="post-toc-rail">
+    <details class="post-toc">
+      <summary>Table of contents</summary>
       <nav aria-label="On this page">
-        <p>On this page</p>
+        <p class="post-toc-label"><a href="#">On this page</a></p>
         <ul role="list">
           {headings.map(({ depth, slug, text }) => (
             <li style={`--indent: ${depth - baseDepth}`}>
@@ -22,13 +23,26 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
           ))}
         </ul>
       </nav>
-    </div>
-  )
-}
-      <p class="post-toc-label"><a href="#">On this page</a></p>
+    </details>
+  </div>
+)}
 
 <script>
   const content = document.querySelector(".post-content");
+  const toc = content?.querySelector<HTMLDetailsElement>(".post-toc");
+  if (toc) {
+    // Match the sidebar breakpoint in global.css.
+    const sidebar = window.matchMedia("(min-width: 90rem)");
+    let mobileOpen = toc.open;
+    const updateMode = () => {
+      if (sidebar.matches) mobileOpen = toc.open;
+      toc.open = sidebar.matches || mobileOpen;
+      toc.toggleAttribute("data-pinned", sidebar.matches);
+    };
+    sidebar.addEventListener("change", updateMode);
+    updateMode();
+  }
+
   const sections: { link: HTMLAnchorElement; heading: HTMLElement }[] = [];
 
   for (const link of content?.querySelectorAll<HTMLAnchorElement>(
@@ -110,11 +124,29 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
 </script>
 
 <style>
-  nav {
+  .post-toc {
     margin-block-end: 1.5rem;
     color: var(--text-muted);
     font-size: 0.9rem;
     line-height: 1.5;
+  }
+
+  summary {
+    width: fit-content;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  summary:is(:hover, :focus-visible) {
+    color: var(--link-hover);
+  }
+
+  .post-toc[open] > summary {
+    margin-block-end: 0.75rem;
+  }
+
+  .post-toc[data-pinned] > summary {
+    display: none;
   }
 
   .post-toc-label {
