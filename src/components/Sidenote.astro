@@ -2,32 +2,17 @@
 
 ---
 
-<div class="sidenote-wrapper">
-  <aside class="sidenote">
-    <slot />
-  </aside>
-</div>
+<aside class="sidenote">
+  <slot />
+</aside>
 
 <style>
-  .sidenote-wrapper {
-    position: relative;
-    display: inline;
-  }
-
-  /* Floating to the right margin of standard text container */
   .sidenote {
-    float: right;
-    clear: right;
-    margin-right: -50%;
-    width: 45%;
-    margin-top: 0;
-    /* margin-bottom: 1.5rem; */
-    font-size: 0.85rem;
+    padding-inline: var(--sidenote-padding, 1rem);
+    border-inline-start: var(--sidenote-border-width, 4px) solid var(--border-color);
+    font-size: var(--sidenote-font-size, 0.9rem);
     line-height: 1.5;
     color: var(--text-muted);
-    background: var(
-      --bg-color
-    ); /* ensures it doesn't bleed behind lines if overlapping */
   }
 
   /* Match inline code snippets to the smaller sidenote typography */
@@ -36,23 +21,10 @@
   }
 
   /* Ensure global markdown tags inside the sidenote maintain unified lower pad/margins */
-  .sidenote > *:first-child {
+  .sidenote > :global(:first-child) {
     margin-top: 0;
   }
-  .sidenote > *:last-child {
+  .sidenote > :global(:last-child) {
     margin-bottom: 0;
-  }
-
-  @media (max-width: 1250px) {
-    .sidenote {
-      float: none;
-      display: block;
-      margin: 1.5rem 0rem;
-      width: 100%;
-      padding: 0 1rem;
-      border-left: 4px solid var(--border-color);
-      background: transparent;
-      font-size: 0.9rem;
-    }
   }
 </style>

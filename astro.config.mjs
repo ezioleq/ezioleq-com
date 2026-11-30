@@ -5,6 +5,7 @@ import rehypeSlug from "rehype-slug";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeExternalLinks from "rehype-external-links";
 import { rehypeFigures } from "./src/plugins/rehype-figures.js";
+import { remarkSidenotes } from "./src/plugins/remark-sidenotes.ts";
 
 function remarkReadingTime() {
   return function (tree, file) {
@@ -31,7 +32,7 @@ export default defineConfig({
     responsiveStyles: true,
   },
   markdown: {
-    remarkPlugins: [remarkReadingTime],
+    remarkPlugins: [remarkReadingTime, remarkSidenotes],
     rehypePlugins: [
       rehypeSlug,
       rehypeFigures,
@@ -53,5 +54,8 @@ export default defineConfig({
         },
       ],
     ],
+  },
+  build: {
+    assets: "assets",
   },
 });

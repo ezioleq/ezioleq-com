@@ -177,6 +177,71 @@ h6 {
   font-weight: 600;
 }
 
+.blog-post {
+  --post-margin-width: 19rem;
+  --post-margin-gap: 2rem;
+}
+
+.sidenote-group {
+  --sidenote-stack-gap: 1rem;
+  --sidenote-margin-gap: 0.75rem;
+
+  margin-block: var(--sidenote-stack-gap);
+}
+
+.sidenote-target > :first-child {
+  margin-block-start: 0;
+}
+
+.sidenote-target > :last-child {
+  margin-block-end: 0;
+}
+
+.sidenote-notes {
+  display: grid;
+  gap: var(--sidenote-stack-gap);
+  margin-block-start: var(--sidenote-stack-gap);
+}
+
+/* 720px layout minus its padding, plus space for the gutter and note
+   in the right half of the viewport. Keep the text column centered. */
+@media (min-width: 90rem) {
+  .blog-post:has(.post-content > .sidenote-group) {
+    display: flow-root;
+  }
+
+  .post-content {
+    position: relative;
+  }
+
+  /* Float the text too so the note can start beside it without
+     changing the order of the text and note in the document. */
+  .sidenote-target {
+    float: left;
+    width: 100%;
+  }
+
+  /* End the group at the text, leaving right floats free to extend
+     past it. Their shared formatting context keeps the notes apart. */
+  .sidenote-group::after {
+    content: "";
+    display: block;
+    clear: left;
+  }
+
+  .sidenote-notes {
+    --sidenote-padding: 0;
+    --sidenote-border-width: 0;
+    --sidenote-font-size: 0.85rem;
+
+    float: right;
+    clear: right;
+    width: var(--post-margin-width);
+    margin: 0 calc(0rem - var(--post-margin-width) - var(--post-margin-gap))
+      var(--sidenote-margin-gap) 0;
+  }
+}
+
 .post-content h1,
 .post-content h2,
 .post-content h3,
@@ -184,6 +249,7 @@ h6 {
 .post-content h5,
 .post-content h6 {
   color: var(--text-color);
+  scroll-margin-block-start: 1rem;
 }
 
 .post-content h1,
