@@ -178,7 +178,12 @@ h6 {
 }
 
 .sidenote-group {
-  margin-block: 1rem;
+  --sidenote-width: 19rem;
+  --sidenote-column-gap: 2rem;
+  --sidenote-stack-gap: 1rem;
+  --sidenote-margin-gap: 0.75rem;
+
+  margin-block: var(--sidenote-stack-gap);
 }
 
 .sidenote-target > :first-child {
@@ -191,8 +196,8 @@ h6 {
 
 .sidenote-notes {
   display: grid;
-  gap: 1rem;
-  margin-block-start: 1rem;
+  gap: var(--sidenote-stack-gap);
+  margin-block-start: var(--sidenote-stack-gap);
 }
 
 /* 720px layout minus its padding, plus space for the gutter and note
@@ -218,10 +223,15 @@ h6 {
   }
 
   .sidenote-notes {
+    --sidenote-padding: 0;
+    --sidenote-border-width: 0;
+    --sidenote-font-size: 0.85rem;
+
     float: right;
     clear: right;
-    width: 19rem;
-    margin: 0 -21rem 0.75rem 0;
+    width: var(--sidenote-width);
+    margin: 0 calc(0rem - var(--sidenote-width) - var(--sidenote-column-gap))
+      var(--sidenote-margin-gap) 0;
   }
 }
 
