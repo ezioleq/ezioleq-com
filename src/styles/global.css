@@ -222,6 +222,8 @@ h6 {
   }
 
   .post-toc-rail > nav {
+    --post-toc-label-wrap: normal;
+
     position: sticky;
     inset-block-start: 2rem;
     max-block-size: calc(100dvh - 4rem);

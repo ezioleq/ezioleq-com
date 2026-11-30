@@ -25,13 +25,14 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
     </div>
   )
 }
+      <p class="post-toc-label"><a href="#">On this page</a></p>
 
 <script>
   const content = document.querySelector(".post-content");
   const sections: { link: HTMLAnchorElement; heading: HTMLElement }[] = [];
 
   for (const link of content?.querySelectorAll<HTMLAnchorElement>(
-    ".post-toc-rail a",
+    ".post-toc-rail li a",
   ) ?? []) {
     const heading = document.getElementById(
       decodeURIComponent(link.hash.slice(1)),
@@ -41,6 +42,12 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
 
   const first = sections[0];
   if (content && first) {
+    const title = content.closest(".blog-post")?.querySelector(":scope > header > h1");
+    const label = content.querySelector(".post-toc-label a");
+    const articleTitle = title?.textContent;
+    const defaultLabel = label?.textContent ?? "";
+    let showingTitle = false;
+
     const viewport = document.documentElement;
     let active: HTMLAnchorElement | undefined;
     let frame = 0;
@@ -79,6 +86,12 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
         next = link;
       }
 
+      const showTitle = (title?.getBoundingClientRect().bottom ?? Infinity) <= 0;
+      if (label && articleTitle && showTitle !== showingTitle) {
+        label.textContent = showTitle ? articleTitle : defaultLabel;
+        showingTitle = showTitle;
+      }
+
       if (next === active) return;
       active?.removeAttribute("aria-current");
       next?.setAttribute("aria-current", "location");
@@ -104,9 +117,14 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
     line-height: 1.5;
   }
 
-  p {
+  .post-toc-label {
     margin: 0 0 0.5rem;
     font-weight: 600;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: var(--post-toc-label-wrap, nowrap);
   }
 
   ul {
