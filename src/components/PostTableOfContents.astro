@@ -1,0 +1,66 @@
+---
+import type { MarkdownHeading } from "astro";
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.depth), 6);
+---
+
+{
+  headings.length > 0 && (
+    <div class="post-toc-rail">
+      <nav aria-label="On this page">
+        <p>On this page</p>
+        <ul role="list">
+          {headings.map(({ depth, slug, text }) => (
+            <li style={`--indent: ${depth - baseDepth}`}>
+              <a href={`#${encodeURIComponent(slug)}`}>{text}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  )
+}
+
+<style>
+  nav {
+    margin-block-end: 1.5rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  p {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding-inline-start: calc(var(--indent) * 0.75rem);
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  a:is(:hover, :focus-visible) {
+    color: var(--link-hover);
+  }
+
+  a:not(:hover, :focus-visible) {
+    text-decoration: none;
+  }
+</style>

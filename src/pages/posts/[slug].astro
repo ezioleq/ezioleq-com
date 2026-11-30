@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
+import PostTableOfContents from "../../components/PostTableOfContents.astro";
 import Sidenote from "../../components/Sidenote.astro";
 import Callout from "../../components/Callout.astro";
 import Foldable from "../../components/Foldable.astro";
@@ -17,7 +18,7 @@ export async function getStaticPaths() {
 }
 
 const post = Astro.props;
-const { Content, remarkPluginFrontmatter } = await render(post);
+const { Content, headings, remarkPluginFrontmatter } = await render(post);
 const { wordCount, readingTime } = remarkPluginFrontmatter || {};
 ---
 
@@ -51,6 +52,7 @@ const { wordCount, readingTime } = remarkPluginFrontmatter || {};
       </div>
     </header>
     <div class="post-content">
+      <PostTableOfContents headings={headings} />
       <Content components={{ Sidenote, Callout, Foldable, Figure }} />
     </div>
   </article>

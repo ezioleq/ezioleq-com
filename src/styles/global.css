@@ -177,9 +177,12 @@ h6 {
   font-weight: 600;
 }
 
+.blog-post {
+  --post-margin-width: 19rem;
+  --post-margin-gap: 2rem;
+}
+
 .sidenote-group {
-  --sidenote-width: 19rem;
-  --sidenote-column-gap: 2rem;
   --sidenote-stack-gap: 1rem;
   --sidenote-margin-gap: 0.75rem;
 
@@ -207,6 +210,25 @@ h6 {
     display: flow-root;
   }
 
+  .post-content {
+    position: relative;
+  }
+
+  .post-toc-rail {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(100% + var(--post-margin-gap));
+    width: var(--post-margin-width);
+  }
+
+  .post-toc-rail > nav {
+    position: sticky;
+    inset-block-start: 2rem;
+    max-block-size: calc(100dvh - 4rem);
+    margin-block-end: 0;
+    overflow-y: auto;
+  }
+
   /* Float the text too so the note can start beside it without
      changing the order of the text and note in the document. */
   .sidenote-target {
@@ -229,8 +251,8 @@ h6 {
 
     float: right;
     clear: right;
-    width: var(--sidenote-width);
-    margin: 0 calc(0rem - var(--sidenote-width) - var(--sidenote-column-gap))
+    width: var(--post-margin-width);
+    margin: 0 calc(0rem - var(--post-margin-width) - var(--post-margin-gap))
       var(--sidenote-margin-gap) 0;
   }
 }
