@@ -214,23 +214,6 @@ h6 {
     position: relative;
   }
 
-  .post-toc-rail {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-end: calc(100% + var(--post-margin-gap));
-    width: var(--post-margin-width);
-  }
-
-  .post-toc-rail > .post-toc {
-    --post-toc-label-wrap: normal;
-
-    position: sticky;
-    inset-block-start: 2rem;
-    max-block-size: calc(100dvh - 4rem);
-    margin-block-end: 0;
-    overflow-y: auto;
-  }
-
   /* Float the text too so the note can start beside it without
      changing the order of the text and note in the document. */
   .sidenote-target {

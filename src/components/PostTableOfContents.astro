@@ -28,79 +28,92 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
 )}
 
 <script>
-  const content = document.querySelector(".post-content");
-  const toc = content?.querySelector<HTMLDetailsElement>(".post-toc");
-  if (toc) {
-    // Match the sidebar breakpoint in global.css.
+  interface Section {
+    link: HTMLAnchorElement;
+    heading: HTMLElement;
+  }
+
+  const EDGE_TOLERANCE = 1; // Account for fractional scroll positions.
+  const viewport = document.documentElement;
+
+  function configureDisclosure(toc: HTMLDetailsElement) {
+    // Match the sidebar styles below and the sidenote breakpoint in global.css.
     const sidebar = window.matchMedia("(min-width: 90rem)");
     let mobileOpen = toc.open;
-    const updateMode = () => {
-      if (sidebar.matches) mobileOpen = toc.open;
-      toc.open = sidebar.matches || mobileOpen;
-      toc.toggleAttribute("data-pinned", sidebar.matches);
-    };
+
+    function updateMode() {
+      const pinned = sidebar.matches;
+      if (pinned) mobileOpen = toc.open;
+      toc.open = pinned || mobileOpen;
+      toc.toggleAttribute("data-pinned", pinned);
+    }
+
     sidebar.addEventListener("change", updateMode);
     updateMode();
   }
 
-  const sections: { link: HTMLAnchorElement; heading: HTMLElement }[] = [];
-
-  for (const link of content?.querySelectorAll<HTMLAnchorElement>(
-    ".post-toc-rail li a",
-  ) ?? []) {
-    const heading = document.getElementById(
-      decodeURIComponent(link.hash.slice(1)),
+  function findCurrentLink(sections: Section[], firstHeading: HTMLElement) {
+    const height = viewport.clientHeight;
+    const scrollRange = viewport.scrollHeight - height;
+    const remaining = Math.max(0, scrollRange - window.scrollY);
+    const offset = parseFloat(
+      getComputedStyle(firstHeading).scrollMarginBlockStart,
     );
-    if (heading) sections.push({ link, heading });
+
+    let endZone = Math.min(height / 2, scrollRange);
+    let readingLine = offset;
+    let current: HTMLAnchorElement | undefined;
+
+    for (const { link, heading } of sections) {
+      const rect = heading.getBoundingClientRect();
+      if (!rect.height) continue;
+
+      // Keep the normal line for reachable anchor positions. Only lower it
+      // for headings that run out of scroll room before reaching that line.
+      if (rect.top <= offset + remaining + EDGE_TOLERANCE) {
+        endZone = Math.min(
+          endZone,
+          remaining + Math.max(0, offset - rect.top),
+        );
+      } else {
+        const endProgress =
+          endZone > 0
+            ? Math.max(0, 1 - remaining / endZone)
+            : Number(remaining === 0 && scrollRange > 0);
+        readingLine = offset + (height - offset) * endProgress;
+      }
+      if (rect.top > readingLine + EDGE_TOLERANCE) break;
+      current = link;
+    }
+
+    return current;
   }
 
-  const first = sections[0];
-  if (content && first) {
-    const title = content.closest(".blog-post")?.querySelector(":scope > header > h1");
-    const label = content.querySelector(".post-toc-label a");
+  function trackReadingPosition(toc: HTMLDetailsElement, content: Element) {
+    const sections: Section[] = [];
+    for (const link of toc.querySelectorAll<HTMLAnchorElement>("li a")) {
+      const heading = document.getElementById(
+        decodeURIComponent(link.hash.slice(1)),
+      );
+      if (heading) sections.push({ link, heading });
+    }
+
+    const firstHeading = sections[0]?.heading;
+    if (!firstHeading) return;
+
+    const title = content.closest("article")?.querySelector("[data-post-title]");
+    const label = toc.querySelector(".post-toc-label a");
     const articleTitle = title?.textContent;
     const defaultLabel = label?.textContent ?? "";
     let showingTitle = false;
-
-    const viewport = document.documentElement;
     let active: HTMLAnchorElement | undefined;
     let frame = 0;
 
-    function update() {
+    const update = () => {
       frame = 0;
-      const height = viewport.clientHeight;
-      const scrollRange = viewport.scrollHeight - height;
-      const remaining = Math.max(0, scrollRange - window.scrollY);
-      const offset = parseFloat(
-        getComputedStyle(first.heading).scrollMarginBlockStart,
-      );
-
-      let endZone = Math.min(height / 2, scrollRange);
-      let readingLine = offset;
-
-      let next: HTMLAnchorElement | undefined;
-      for (const { link, heading } of sections) {
-        const rect = heading.getBoundingClientRect();
-        if (!rect.height) continue;
-        // Keep the normal line for headings that can still reach it, so
-        // jumping to one doesn't immediately highlight a later heading.
-        if (rect.top <= offset + remaining + 1) {
-          endZone = Math.min(
-            endZone,
-            remaining + Math.max(0, offset - rect.top),
-          );
-        } else {
-          const endProgress =
-            endZone > 0
-              ? Math.max(0, 1 - remaining / endZone)
-              : Number(remaining === 0 && scrollRange > 0);
-          readingLine = offset + (height - offset) * endProgress;
-        }
-        if (rect.top > readingLine + 1) break;
-        next = link;
-      }
-
+      const next = findCurrentLink(sections, firstHeading);
       const showTitle = (title?.getBoundingClientRect().bottom ?? Infinity) <= 0;
+
       if (label && articleTitle && showTitle !== showingTitle) {
         label.textContent = showTitle ? articleTitle : defaultLabel;
         showingTitle = showTitle;
@@ -110,7 +123,7 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
       active?.removeAttribute("aria-current");
       next?.setAttribute("aria-current", "location");
       active = next;
-    }
+    };
 
     function scheduleUpdate() {
       if (!frame) frame = requestAnimationFrame(update);
@@ -120,6 +133,13 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
     window.addEventListener("resize", scheduleUpdate);
     new ResizeObserver(scheduleUpdate).observe(content);
     scheduleUpdate();
+  }
+
+  const toc = document.querySelector<HTMLDetailsElement>(".post-toc");
+  const content = toc?.closest(".post-content");
+  if (toc && content) {
+    configureDisclosure(toc);
+    trackReadingPosition(toc, content);
   }
 </script>
 
@@ -156,7 +176,7 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
     overflow-wrap: anywhere;
     text-align: start;
     text-overflow: ellipsis;
-    white-space: var(--post-toc-label-wrap, nowrap);
+    white-space: nowrap;
   }
 
   ul {
@@ -174,6 +194,7 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
 
   a {
     color: inherit;
+    text-decoration: none;
   }
 
   a[aria-current="location"] {
@@ -182,9 +203,27 @@ const baseDepth = headings.reduce((depth, heading) => Math.min(depth, heading.de
 
   a:is(:hover, :focus-visible) {
     color: var(--link-hover);
+    text-decoration: underline;
   }
 
-  a:not(:hover, :focus-visible) {
-    text-decoration: none;
+  @media (min-width: 90rem) {
+    .post-toc-rail {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: calc(100% + var(--post-margin-gap));
+      width: var(--post-margin-width);
+    }
+
+    .post-toc {
+      position: sticky;
+      inset-block-start: 2rem;
+      max-block-size: calc(100dvh - 4rem);
+      margin-block-end: 0;
+      overflow-y: auto;
+    }
+
+    .post-toc-label {
+      white-space: normal;
+    }
   }
 </style>
