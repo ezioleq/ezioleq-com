@@ -5,6 +5,7 @@ import rehypeSlug from "rehype-slug";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeExternalLinks from "rehype-external-links";
 import { rehypeFigures } from "./src/plugins/rehype-figures.js";
+import { remarkSidenotes } from "./src/plugins/remark-sidenotes.js";
 
 function remarkReadingTime() {
   return function (tree, file) {
@@ -25,7 +26,7 @@ function remarkReadingTime() {
 // https://astro.build/config
 export default defineConfig({
   site: "https://ezioleq.com",
-  integrations: [mdx(), sitemap()],
+  integrations: [mdx({ remarkPlugins: [remarkSidenotes] }), sitemap()],
   image: {
     layout: "constrained",
     responsiveStyles: true,

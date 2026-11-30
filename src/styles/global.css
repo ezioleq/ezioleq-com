@@ -177,6 +177,40 @@ h6 {
   font-weight: 600;
 }
 
+.sidenote-group {
+  margin-block: 1rem;
+}
+
+.sidenote-target > :first-child {
+  margin-block-start: 0;
+}
+
+.sidenote-target > :last-child {
+  margin-block-end: 0;
+}
+
+.sidenote-notes {
+  display: grid;
+  gap: 1rem;
+  margin-block-start: 1rem;
+}
+
+/* 720px layout minus its padding, plus space for the gutter and note
+   in the right half of the viewport. Keep the text column centered. */
+@media (min-width: 90rem) {
+  .sidenote-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    column-gap: 2rem;
+    align-items: start;
+    width: calc(100% + 21rem);
+  }
+
+  .sidenote-notes {
+    margin-block-start: 0;
+  }
+}
+
 .post-content h1,
 .post-content h2,
 .post-content h3,
