@@ -29,26 +29,23 @@ const { wordCount, readingTime } = remarkPluginFrontmatter || {};
   type="article"
 >
   <article class="blog-post">
-    <header
-      style="display: block; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);"
-    >
-      <h1 data-post-title style="margin-top: 0; margin-bottom: 0.5rem;">{post.data.title}</h1>
+    <header style="display: block; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
+      <h1 data-post-title style="margin-top: 0; margin-bottom: 0.5rem;">
+        {post.data.title}
+      </h1>
       <div style="color: var(--text-muted); font-size: 0.9em;">
         <time datetime={post.data.pubDate.toISOString()}>
-          {
-            post.data.pubDate.toLocaleDateString("en-us", {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            })
-          }
+          {post.data.pubDate.toLocaleDateString("en-us", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+          })}
         </time>
         <span style="margin: 0 0.5rem; opacity: 0.5;">&bull;</span>
-        <span
-          >{readingTime || 1} min read <span style="opacity: 0.7;"
-            >({wordCount || 0} words)</span
-          ></span
-        >
+        <span>
+          {readingTime || 1} min read{" "}
+          <!-- <span style="opacity: 0.7;">({wordCount || 0} words)</span> -->
+        </span>
       </div>
     </header>
     <div class="post-content">

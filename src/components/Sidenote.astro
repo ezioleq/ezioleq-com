@@ -1,5 +1,4 @@
 ---
-
 ---
 
 <aside class="sidenote">
@@ -8,11 +7,35 @@
 
 <style>
   .sidenote {
-    padding-inline: var(--sidenote-padding, 1rem);
-    border-inline-start: var(--sidenote-border-width, 4px) solid var(--border-color);
+    position: relative;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--bg-color);
     font-size: var(--sidenote-font-size, 0.9rem);
     line-height: 1.5;
     color: var(--text-muted);
+  }
+
+  .sidenote::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: 12px;
+    width: 8px;
+    height: 8px;
+    border-top: 1px solid var(--border-color);
+    border-left: 1px solid var(--border-color);
+    background: inherit;
+    transform: rotate(45deg);
+  }
+
+  @media (min-width: 90rem) {
+    .sidenote::before {
+      top: 12px;
+      left: -5px;
+      transform: rotate(-45deg);
+    }
   }
 
   /* Match inline code snippets to the smaller sidenote typography */
