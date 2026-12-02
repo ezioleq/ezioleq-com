@@ -2,7 +2,8 @@
   --bg-color: #1a1a1a;
   --text-color: #ececec;
   --text-muted: #a0a0a0;
-  --link-color: #3bc26d; /* A sleek, readable light green */
+  --link-color: #3bc26d;
+  /* A sleek, readable light green */
   --link-hover: #86efac;
   --border-color: #3d3d3d;
   --code-bg: #242424;
@@ -158,6 +159,7 @@ footer {
   margin-left: 1rem;
   text-decoration: none;
 }
+
 .footer-links a:hover {
   text-decoration: underline;
   color: var(--text-color);
@@ -177,6 +179,10 @@ h6 {
   font-weight: 600;
 }
 
+article header h1 {
+  font-size: 2rem;
+}
+
 .blog-post {
   --post-margin-width: 19rem;
   --post-margin-gap: 2rem;
@@ -189,11 +195,11 @@ h6 {
   margin-block: var(--sidenote-stack-gap);
 }
 
-.sidenote-target > :first-child {
+.sidenote-target> :first-child {
   margin-block-start: 0;
 }
 
-.sidenote-target > :last-child {
+.sidenote-target> :last-child {
   margin-block-end: 0;
 }
 
@@ -235,8 +241,7 @@ h6 {
     float: right;
     clear: right;
     width: var(--post-margin-width);
-    margin: 0 calc(0rem - var(--post-margin-width) - var(--post-margin-gap))
-      var(--sidenote-margin-gap) 0;
+    margin: 0 calc(0rem - var(--post-margin-width) - var(--post-margin-gap)) var(--sidenote-margin-gap) 0;
   }
 }
 
@@ -331,11 +336,11 @@ blockquote p {
   display: inline;
 }
 
-blockquote > *:first-child {
+blockquote>*:first-child {
   margin-top: 0;
 }
 
-blockquote > *:last-child {
+blockquote>*:last-child {
   margin-bottom: 0;
 }
 
