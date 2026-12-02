@@ -230,8 +230,6 @@ h6 {
   }
 
   .sidenote-notes {
-    --sidenote-padding: 0;
-    --sidenote-border-width: 0;
     --sidenote-font-size: 0.85rem;
 
     float: right;
