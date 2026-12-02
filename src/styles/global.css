@@ -277,12 +277,6 @@ p {
   margin-bottom: 1rem;
 }
 
-@media (min-width: 600px) {
-  p {
-    text-align: justify;
-  }
-}
-
 code {
   background-color: var(--code-bg);
   padding: 0.2em 0.4em;
