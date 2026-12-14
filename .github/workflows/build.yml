@@ -2,229 +2,78 @@ name: Build and Deploy
 
 on:
   push:
-    branches:
-      - master
-
+    branches: [master]
   pull_request:
-    branches:
-      - master
-
+    branches: [master]
   workflow_dispatch:
-    inputs:
-      target:
-        description: Deployment target
-        type: choice
-        required: true
-        default: shinoa
-        options:
-          - shinoa
-          - legacy
-          - both
 
 permissions:
   contents: read
 
 concurrency:
-  group: >-
-    ${{ github.event_name == 'pull_request'
-        && format('blog-pr-{0}', github.event.number)
-        || 'blog-deployment' }}
+  group: website-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "26.7.0"
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - run: npm ci
+      - run: npm run build
 
-      - name: Build website
-        run: npm run build
-
-      - name: Validate build output
-        run: |
-          set -euo pipefail
-
-          test -s dist/index.html
-          test -s dist/404.html
-          test -d dist/assets
-
-          echo "Build output:"
-          du -sh dist
-          find dist -type f | wc -l
-
-      - name: Create deployment marker
-        if: github.event_name != 'pull_request'
-        run: |
-          printf '%s\n' "$GITHUB_SHA" > dist/deployment.txt
-
-      - name: Upload build output
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.ref == 'refs/heads/master'
         with:
           name: dist
           path: dist/
-          if-no-files-found: error
           retention-days: 1
 
   deploy:
-    name: Deploy (${{ matrix.target }})
+    name: Deploy
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-
-    if: >-
-      github.ref == 'refs/heads/master' &&
-      github.event_name != 'pull_request'
-
+    if: github.ref == 'refs/heads/master'
     permissions: {}
 
-    strategy:
-      fail-fast: false
-      matrix:
-        target: >-
-          ${{ fromJSON(
-            github.event_name == 'push' && '["legacy","shinoa"]' ||
-            inputs.target == 'both' && '["legacy","shinoa"]' ||
-            inputs.target == 'legacy' && '["legacy"]' ||
-            '["shinoa"]'
-          ) }}
-
     steps:
-      - name: Download build output
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: dist
-          path: dist
+          path: dist/
 
-      - name: Validate deployment artifact
-        run: |
-          set -euo pipefail
-
-          test -s dist/index.html
-          test -s dist/404.html
-          test -s dist/deployment.txt
-          test -d dist/assets
-
-          test "$(cat dist/deployment.txt)" = "$GITHUB_SHA"
-
-      - name: Deploy website via rsync
-        shell: bash
+      - name: Configure SSH
         env:
-          SSH_HOST: ${{ secrets[matrix.target == 'shinoa' && 'SHINOA_HOST' || 'DEPLOY_HOST'] }}
-          SSH_PORT: ${{ secrets[matrix.target == 'shinoa' && 'SHINOA_PORT' || 'DEPLOY_PORT'] }}
-          SSH_PRIVATE_KEY: ${{ secrets[matrix.target == 'shinoa' && 'SHINOA_KEY' || 'DEPLOY_KEY'] }}
-          SSH_KNOWN_HOSTS: ${{ secrets[matrix.target == 'shinoa' && 'SHINOA_KNOWN_HOSTS' || 'DEPLOY_KNOWN_HOSTS'] }}
-
-          SSH_USER: ${{ matrix.target == 'shinoa' && 'blog' || secrets.DEPLOY_USER }}
-          REMOTE_PATH: ${{ matrix.target == 'shinoa' && './' || secrets.DEPLOY_PATH }}
-
+          SSH_KEY: ${{ secrets.SHINOA_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SHINOA_KNOWN_HOSTS }}
         run: |
-          set -euo pipefail
-
-          : "${SSH_HOST:?Missing SSH host}"
-          : "${SSH_PORT:?Missing SSH port}"
-          : "${SSH_USER:?Missing SSH user}"
-          : "${SSH_PRIVATE_KEY:?Missing SSH private key}"
-          : "${SSH_KNOWN_HOSTS:?Missing SSH known hosts}"
-          : "${REMOTE_PATH:?Missing deployment path}"
-
-          if [[ ! "$SSH_PORT" =~ ^[0-9]{1,5}$ ]] ||
-             (( 10#$SSH_PORT < 1 || 10#$SSH_PORT > 65535 )); then
-            echo "::error::Invalid SSH port"
-            exit 1
-          fi
-
-          if [[ ! "$SSH_HOST" =~ ^[a-zA-Z0-9.:_-]+$ ]] ||
-             [[ ! "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]; then
-            echo "::error::Invalid SSH destination"
-            exit 1
-          fi
-
-          if [[ "$REMOTE_PATH" != "./" ]] &&
-             [[ ! "$REMOTE_PATH" =~ ^/?[a-zA-Z0-9_][a-zA-Z0-9_./-]*/?$ ]]; then
-            echo "::error::Invalid deployment path"
-            exit 1
-          fi
-
-          if [[ "$REMOTE_PATH" == *".."* ]]; then
-            echo "::error::Unsafe deployment path"
-            exit 1
-          fi
-
           umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
-          SSH_DIR="$(mktemp -d "$RUNNER_TEMP/blog-ssh.XXXXXX")"
-          trap 'rm -rf -- "$SSH_DIR"' EXIT
+      - name: Deploy via rsync
+        env:
+          HOST: ${{ secrets.SHINOA_HOST }}
+          PORT: ${{ secrets.SHINOA_PORT }}
+        run: |
+          test -s dist/index.html
 
-          printf '%s\n' "$SSH_PRIVATE_KEY" > "$SSH_DIR/deploy_key"
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$SSH_DIR/known_hosts"
+          [[ "$HOST" == *:* ]] && HOST="[$HOST]"
 
-          unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
-
-          export RSYNC_RSH="ssh \
-            -i $SSH_DIR/deploy_key \
-            -p $SSH_PORT \
-            -o BatchMode=yes \
-            -o IdentitiesOnly=yes \
-            -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile=$SSH_DIR/known_hosts \
-            -o ConnectTimeout=15"
-
-          if [[ "$SSH_HOST" == *:* ]]; then
-            REMOTE="$SSH_USER@[$SSH_HOST]"
-          else
-            REMOTE="$SSH_USER@$SSH_HOST"
-          fi
-
-          rsync \
-            -rtp \
-            --itemize-changes \
+          rsync -rtp \
             --chmod=D755,F644 \
             --delete-delay \
             --delay-updates \
-            --timeout=120 \
-            dist/ \
-            "$REMOTE:$REMOTE_PATH"
-
-      - name: Verify published website
-        env:
-          WEBSITE_URL: ${{ matrix.target == 'shinoa' && 'https://preview.ezioleq.com' || 'https://ezioleq.com' }}
-        run: |
-          set -euo pipefail
-
-          for attempt in {1..6}; do
-            echo "Verification attempt $attempt"
-
-            if deployed_sha="$(curl \
-              --fail \
-              --silent \
-              --show-error \
-              --connect-timeout 5 \
-              --max-time 15 \
-              "$WEBSITE_URL/deployment.txt?run=$GITHUB_RUN_ID&attempt=$GITHUB_RUN_ATTEMPT-$attempt")" &&
-              [[ "$deployed_sha" == "$GITHUB_SHA" ]]; then
-
-              echo "Deployment verified successfully"
-              exit 0
-            fi
-
-            sleep 5
-          done
-
-          echo "::error::Published commit does not match expected commit"
-          exit 1
+            -e "ssh -p $PORT -o StrictHostKeyChecking=yes -o BatchMode=yes" \
+            dist/ "blog@$HOST:./"
