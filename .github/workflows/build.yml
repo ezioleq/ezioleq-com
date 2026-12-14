@@ -98,7 +98,7 @@ jobs:
       matrix:
         target: >-
           ${{ fromJSON(
-            github.event_name == 'push' && '["shinoa"]' ||
+            github.event_name == 'push' && '["legacy","shinoa"]' ||
             inputs.target == 'both' && '["legacy","shinoa"]' ||
             inputs.target == 'legacy' && '["legacy"]' ||
             '["shinoa"]'
